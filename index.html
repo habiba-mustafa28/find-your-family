@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Find Your Family</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#07070d;--fg:#ffffff;--mut:#cfcfcf;--acc:#f5b700;--acc2:#7ed957;box-sizing:border-box}
 *,*::before,*::after{box-sizing:inherit}
@@ -89,6 +92,7 @@ input.bad{border-color:#ff3b3b;animation:sk .4s}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .how div{background:#ffffff12;border:1px solid #ffffff30;border-radius:12px;padding:8px 4px;font-size:.76rem;color:#fff;line-height:1.35}
 .how i{display:block;font-style:normal;font-size:1.6rem}
+[dir="rtl"],[dir="rtl"] *{letter-spacing:0!important}
 </style>
 </head>
 <body>
@@ -174,8 +178,9 @@ function glow(c,s){const cv=document.createElement("canvas");cv.width=cv.height=
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.set(s,s,1);return sp}
 function emo(e,s){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");x.font="96px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(e,64,70);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));sp.scale.set(s,s,1);return sp}
-function lbl(t){const c=document.createElement("canvas");c.width=640;c.height=112;const x=c.getContext("2d");x.font="900 44px system-ui,-apple-system,sans-serif";x.direction="rtl";x.textAlign="center";x.textBaseline="middle";x.lineWidth=9;x.strokeStyle="#000";x.strokeText(t,320,58);x.fillStyle="#ffd21f";x.fillText(t,320,58);
- const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,fog:false}));sp.scale.set(28,4.9,1);sp.renderOrder=12;return sp}
+function lbl(t){const c=document.createElement("canvas");c.width=640;c.height=112;const x=c.getContext("2d"),tx=new THREE.CanvasTexture(c);
+ const draw=()=>{x.clearRect(0,0,640,112);x.font='900 44px Cairo,Tajawal,"Noto Sans Arabic","Segoe UI",Tahoma,sans-serif';x.direction="rtl";x.textAlign="center";x.textBaseline="middle";x.lineJoin="round";x.lineWidth=9;x.strokeStyle="#000";x.strokeText(t,320,58);x.fillStyle="#ffd21f";x.fillText(t,320,58);tx.needsUpdate=true};
+ draw();const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false,fog:false}));sp.userData.redraw=draw;sp.scale.set(28,4.9,1);sp.renderOrder=12;return sp}
 const WALLS=["#3a3f48","#4a3b3b","#33383f","#443f38","#2e3440"];function winTex(){const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");x.fillStyle=WALLS[Math.floor(Math.random()*WALLS.length)];x.fillRect(0,0,64,64);
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const r=Math.random();x.fillStyle=r<.14?"#ffcf70":r<.2?"#ff6a4a":"#0d1117";x.fillRect(i*16+3,j*16+4,10,9)}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
@@ -213,6 +218,7 @@ function build(){
  {const ar=new THREE.Group(),cn=new THREE.Mesh(new THREE.ConeGeometry(1.1,3.6,14),new THREE.MeshBasicMaterial({color:0xffd21f,fog:false,depthTest:false}));cn.rotation.z=-1.5708;cn.renderOrder=20;ar.add(cn);ar.visible=false;S.add(ar);P.ar=ar}
  const rg=new THREE.Mesh(new THREE.RingGeometry(1.6,2,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6,side:THREE.DoubleSide}));rg.rotation.x=-1.5708;rg.position.y=.1;P.g.add(rg);
  resize();
+ if(document.fonts&&document.fonts.load)document.fonts.load('900 44px Cairo','ابت').then(()=>Z.forEach(z=>z.l.userData.redraw())).catch(()=>{});
 }
 function reset(){const g0=P&&P.g,k0=P&&P.keeper,a0=P&&P.ar;P={x:0,z:26,h:-1.57,w:0,g:g0,keeper:k0,ar:a0};camYaw=-1.57;fol=[];done=0;busy=false;inCar=null;act=null;score={C:0,A:0,S:0,G:0,M:0,L:0};hp.textContent="🕯️ SURVIVED 0/6";
  if(S&&P.g){const u=P.g.userData;[u.body.material,u.aL.children[0].material,u.aR.children[0].material].forEach(m=>m.color.set(color));
@@ -279,7 +285,7 @@ function scream(){tone(780,310,.45,.16,"sawtooth");tone(620,210,.5,.14,"square",
 function bump(){tone(95,42,.18,.14,"triangle")}
 function chime(){tone(523,784,.25,.12,"triangle");tone(1046,1046,.35,.1,"sine",0.12)}
 
-const JOY_MAX=38,JOY_CENTER=38;
+const JOY_MAX=38,JOY_CENTER=36;
 function setJ(x,y){const m=Math.hypot(x,y);if(m>JOY_MAX){x=x/m*JOY_MAX;y=y/m*JOY_MAX}kn.style.left=(JOY_CENTER+x)+"px";kn.style.top=(JOY_CENTER+y)+"px";J={x:x/JOY_MAX,y:y/JOY_MAX}}
 joy.onpointerdown=e=>{e.stopPropagation();joy.setPointerCapture(e.pointerId);const b=joy.getBoundingClientRect();setJ(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2)};
 joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId)){const b=joy.getBoundingClientRect();setJ(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2)}};
@@ -300,58 +306,25 @@ function drawMini(){const x=mini.getContext("2d"),w=92;x.clearRect(0,0,w,w);x.fi
 
 function step(now){requestAnimationFrame(step);const dt=Math.min(.05,(now-(last||now))/1000);last=now;t+=dt;if(!R||state!=="play")return;
  const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
- const usingJoy=Math.hypot(J.x,J.y)>.12;
- let ix=usingJoy?J.x:kx,iy=usingJoy?J.y:ky;
- const im=Math.hypot(ix,iy);if(im>1){ix/=im;iy/=im}
- if(busy){ix=iy=0}
- let moving=false,moveYaw=P.h;
+ const usingJoy=Math.hypot(J.x,J.y)>.15;
+ let fx=usingJoy?J.x:kx,fy=usingJoy?-J.y:ky;
+ let im=Math.hypot(fx,fy);if(im>1){fx/=im;fy/=im;im=1}
+ if(busy||im<.15){fx=fy=0;im=0}
+ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ const off=im?Math.atan2(fx,fy):0;
+ if(im){const side=Math.max(0,(Math.abs(fx)-.3)/.7)*Math.sign(fx),fade=Math.max(0,Math.min(1,(2.5-Math.abs(off))/.6));camYaw+=side*fade*1.6*dt}
  if(inCar){
-  if(usingJoy&&im>.12){
-   const moveSpeed=28*Math.min(1,im);
-   const carAngle=Math.atan2(iy,ix);
-   inCar.h=carAngle;
-   inCar.x+=Math.cos(carAngle)*moveSpeed*dt;
-   inCar.z+=Math.sin(carAngle)*moveSpeed*dt;
-   moving=true;moveYaw=carAngle;
-  }else{
-   if(Math.abs(ix)>.1)inCar.h-=ix*2.4*dt;
-   inCar.sp+=(iy*28-inCar.sp)*Math.min(1,dt*5);
-   inCar.x+=Math.cos(inCar.h)*inCar.sp*dt;inCar.z+=Math.sin(inCar.h)*inCar.sp*dt;
-   if(Math.abs(inCar.sp)>1.5){moving=true;moveYaw=inCar.h+(inCar.sp<0?Math.PI:0)}
-  }
+  if(im){
+   if(Math.abs(off)>2.2){inCar.sp+=(-10*im-inCar.sp)*Math.min(1,dt*4)}
+   else{const dl=wrap(camYaw+off-inCar.h),mx=3*dt;inCar.h+=Math.max(-mx,Math.min(mx,dl));inCar.sp+=(28*im*(1-Math.min(.6,Math.abs(dl)/Math.PI))-inCar.sp)*Math.min(1,dt*4)}
+  }else inCar.sp*=Math.max(0,1-dt*3);
+  inCar.x+=Math.cos(inCar.h)*inCar.sp*dt;inCar.z+=Math.sin(inCar.h)*inCar.sp*dt;
   if(coll(inCar,2.6)){bump();inCar.sp*=-.3}
   P.x=inCar.x;P.z=inCar.z;P.h=inCar.h;cb.textContent="🚪 Exit";cb.style.display="block";
  }else{
-  if(usingJoy&&im>.12){
-   const moveSpeed=16*Math.min(1,im);
-   const worldAngle=Math.atan2(iy,ix);
-   P.x+=Math.cos(worldAngle)*moveSpeed*dt;
-   P.z+=Math.sin(worldAngle)*moveSpeed*dt;
-   P.h=worldAngle;
-   P.w+=dt*13.5;animP(P.g,P.w,act&&act.t>0);
-   P.g.rotation.y=-worldAngle+1.5708;
-   if(coll(P,1.1))bump();
-   moving=true;moveYaw=worldAngle;
-  }else if(!usingJoy&&im>.08){
-   const turnSpeed=4.2,moveSpeed=15.5;
-   if(Math.abs(ix)>.08)P.h+=ix*turnSpeed*dt;
-   const fwdX=Math.cos(P.h),fwdZ=Math.sin(P.h),rightX=-fwdZ,rightZ=fwdX;
-   const mvX=fwdX*iy+rightX*(Math.abs(iy)>.08?0:ix*0.45);
-   const mvZ=fwdZ*iy+rightZ*(Math.abs(iy)>.08?0:ix*0.45);
-   const mLen=Math.hypot(mvX,mvZ);
-   if(mLen>.01){
-    P.x+=(mvX/mLen)*moveSpeed*dt;
-    P.z+=(mvZ/mLen)*moveSpeed*dt;
-    moving=true;moveYaw=Math.atan2(mvZ,mvX);
-   }
-   P.w+=dt*13;animP(P.g,P.w,act&&act.t>0);
-   P.g.rotation.y=-P.h+1.5708;
-   if(coll(P,1.1))bump();
-  }else{
-   animP(P.g,0,act&&act.t>0);
-   P.g.rotation.y=-P.h+1.5708;
-  }
-  P.g.position.set(P.x,0,P.z);
+  if(im){const a=camYaw+off,sp=16*im;P.x+=Math.cos(a)*sp*dt;P.z+=Math.sin(a)*sp*dt;P.h+=wrap(a-P.h)*Math.min(1,dt*12);P.w+=dt*13.5;animP(P.g,P.w,act&&act.t>0);if(coll(P,1.1))bump()}
+  else animP(P.g,0,act&&act.t>0);
+  P.g.rotation.y=-P.h+1.5708;P.g.position.set(P.x,0,P.z);
   const nc=nearCar();cb.textContent="🚗 Drive";cb.style.display=nc?"block":"none";
  }
  if(act&&act.t>0){act.t-=dt;if(act.p==="jump")P.g.position.y=Math.sin(act.t*8)*1.4;if(act.p==="dance")P.g.rotation.y+=dt*9}else P.g.position.y=0;
@@ -387,12 +360,8 @@ function step(now){requestAnimationFrame(step);const dt=Math.min(.05,(now-(last|
  Z.forEach(z=>{z.c.rotation.y+=dt*1.4;z.e.position.y=12+Math.sin(t*3+z.i)*1.2;z.e.lookAt(Cam.position);z.l.lookAt(Cam.position);
   if(!z.done){const d=Math.hypot(z.x-P.x,z.z-P.z);if(d<best){best=d;nxt=z}if(!busy&&d<7.5)open(z)}});
  if(nxt&&P.ar){P.ar.visible=!busy;P.ar.position.set(P.x,4.6+Math.sin(t*5)*.25,P.z);P.ar.rotation.y=-Math.atan2(nxt.z-P.z,nxt.x-P.x);
-  const deg=Math.round((Math.atan2(nxt.z-P.z,nxt.x-P.x)-P.h)*180/Math.PI);
+  const deg=Math.round((Math.atan2(nxt.z-P.z,nxt.x-P.x)-camYaw)*180/Math.PI);
   arr.innerHTML=`<span>➤</span><div>NEXT MISSION: <b>${ZN[nxt.i]}</b><br><em>${Math.round(best)}m</em> · ${((deg%360)+540)%360-180>15?"TURN RIGHT":((deg%360)+540)%360-180<-15?"TURN LEFT":"STRAIGHT AHEAD"}</div>`}else if(P.ar)P.ar.visible=false;
- if(moving){
-  let dYaw=((moveYaw-camYaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
-  camYaw+=dYaw*Math.min(1,dt*5.5);
- }
  const cx=P.x-Math.cos(camYaw)*15,cz=P.z-Math.sin(camYaw)*15;
  Cam.position.lerp(new THREE.Vector3(cx,10.5,cz),Math.min(1,dt*6));Cam.lookAt(P.x+Math.cos(camYaw)*5,2.2,P.z+Math.sin(camYaw)*5);
  drawMini();R.render(S,Cam);
