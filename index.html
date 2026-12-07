@@ -290,19 +290,29 @@ function drawMini(){const x=mini.getContext("2d"),w=92;x.clearRect(0,0,w,w);x.fi
  x.fillStyle="#fff";x.beginPath();x.arc(s(P.x),s(P.z),3.3,0,7);x.fill()}
 
 function step(now){requestAnimationFrame(step);const dt=Math.min(.05,(now-(last||now))/1000);last=now;t+=dt;if(!R||state!=="play")return;
- const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
- let ix=J.x||kx,iy=J.y||ky;const im=Math.hypot(ix,iy);if(im>1){ix/=im;iy/=im}
+const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
+ let ix=Math.abs(J.x)>.05?J.x:kx,iy=Math.abs(J.y)>.05?J.y:ky;
+ const im=Math.hypot(ix,iy);if(im>1){ix/=im;iy/=im}
  if(busy){ix=iy=0}
  if(inCar){
   if(Math.abs(ix)>.1)inCar.h-=ix*2.4*dt;
-  inCar.sp+=(-iy*28-inCar.sp)*Math.min(1,dt*5);
+  inCar.sp+=(iy*28-inCar.sp)*Math.min(1,dt*5);
   inCar.x+=Math.cos(inCar.h)*inCar.sp*dt;inCar.z+=Math.sin(inCar.h)*inCar.sp*dt;
   if(coll(inCar,2.6)){bump();inCar.sp*=-.3}
   P.x=inCar.x;P.z=inCar.z;cb.textContent="🚪 Exit";cb.style.display="block";
  }else{
-  if(im>.08){const sp=14.5;P.x+=ix*sp*dt;P.z+=iy*sp*dt;P.h=Math.atan2(iy,ix);P.w+=dt*13;animP(P.g,P.w,act&&act.t>0);if(coll(P,1.1))bump()}
-  else animP(P.g,0,act&&act.t>0);
-  P.g.position.set(P.x,0,P.z);P.g.rotation.y=-P.h+1.5708;
+  if(im>.08){
+   const fx=P.x+Math.cos(P.h)*5-Cam.position.x,fz=P.z+Math.sin(P.h)*5-Cam.position.z;
+   const fl=Math.hypot(fx,fz)||1,fwdX=fx/fl,fwdZ=fz/fl,rightX=-fwdZ,rightZ=fwdX;
+   const mvX=fwdX*iy+rightX*ix,mvZ=fwdZ*iy+rightZ*ix;
+   const mLen=Math.hypot(mvX,mvZ)||1,nx=mvX/mLen,nz=mvZ/mLen;
+   const sp=14.5;P.x+=nx*sp*dt;P.z+=nz*sp*dt;
+   const moveAngle=Math.atan2(nz,nx);
+   P.w+=dt*13;animP(P.g,P.w,act&&act.t>0);
+   P.g.rotation.y=-moveAngle+1.5708;
+   if(coll(P,1.1))bump();
+  }else animP(P.g,0,act&&act.t>0);
+  P.g.position.set(P.x,0,P.z);
   const nc=nearCar();cb.textContent="🚗 Drive";cb.style.display=nc?"block":"none";
  }
  if(act&&act.t>0){act.t-=dt;if(act.p==="jump")P.g.position.y=Math.sin(act.t*8)*1.4;if(act.p==="dance")P.g.rotation.y+=dt*9}else P.g.position.y=0;
