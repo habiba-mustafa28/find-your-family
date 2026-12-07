@@ -127,7 +127,8 @@ const KEEP=["Six places are calling you. Don’t stop moving…","I’ve been wa
 const COLORS=["#8b5cff","#00c2a8","#ff4d8d","#ffb020"],NC=[0xe5534b,0x3fb950,0x58a6ff,0xd29922,0xbc8cff,0xf778ba,0x79c0ff,0xffa657];
 var wh=8,WT=[],HL=null,SUN=null,PN="";const WH=["…turn around.","Did you hear that? Behind you.","You are not alone here.","They are getting closer.","Don’t stop moving.","Somebody just said your name.","Why did the lights flicker?","It’s right behind you."];const BP=[[-69,-69],[69,-69],[-69,23],[69,69],[-23,69],[23,-69]],ROADS=[-115,-69,-23,23,69,115];
 const $=id=>document.getElementById(id),game=$("game"),ov=$("ov"),hp=$("hp"),hk=$("hk"),hud=$("hud"),joy=$("joy"),kn=$("kn"),cb=$("cb"),arr=$("arr"),bubEl=$("bub"),mpb=$("mpb"),mini=$("mini"),warn=$("warn");
-let state="intro",color=COLORS[0],P={},NP,Z,CARS,B,score,busy,fol,done,inCar,t=0,last=0,R,S,Cam,J={x:0,y:0},keys={},act=null;// ---------- 3D helpers ----------
+let state="intro",color=COLORS[0],P={},NP,Z,CARS,B,score,busy,fol,done,inCar,t=0,last=0,R,S,Cam,J={x:0,y:0},keys={},act=null;
+// ---------- 3D helpers ----------
 const mat=c=>new THREE.MeshLambertMaterial({color:c});
 const SKIN=[0xffd9b3,0xe0ac80,0xc68642,0x8d5524],HAIR=[0x1a1410,0x3b2a1d,0x6b4a2b,0xb08a4a];
 function mkPerson(col,s){const g=new THREE.Group(),q={},dk=col===0x050505,sk=dk?0x0a0a0a:SKIN[Math.floor(Math.random()*4)],hr=dk?0x000000:HAIR[Math.floor(Math.random()*4)];
@@ -290,24 +291,22 @@ function drawMini(){const x=mini.getContext("2d"),w=92;x.clearRect(0,0,w,w);x.fi
  x.fillStyle="#fff";x.beginPath();x.arc(s(P.x),s(P.z),3.3,0,7);x.fill()}
 
 function step(now){requestAnimationFrame(step);const dt=Math.min(.05,(now-(last||now))/1000);last=now;t+=dt;if(!R||state!=="play")return;
-const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
- let ix=Math.abs(J.x)>.05?J.x:kx,iy=Math.abs(J.y)>.05?J.y:ky;
+ const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ let ix=Math.abs(J.x)>.08?J.x:kx,iy=Math.abs(J.y)>.08?J.y:ky;
  const im=Math.hypot(ix,iy);if(im>1){ix/=im;iy/=im}
  if(busy){ix=iy=0}
  if(inCar){
   if(Math.abs(ix)>.1)inCar.h-=ix*2.4*dt;
-  inCar.sp+=(iy*28-inCar.sp)*Math.min(1,dt*5);
+  inCar.sp+=(-iy*28-inCar.sp)*Math.min(1,dt*5);
   inCar.x+=Math.cos(inCar.h)*inCar.sp*dt;inCar.z+=Math.sin(inCar.h)*inCar.sp*dt;
   if(coll(inCar,2.6)){bump();inCar.sp*=-.3}
   P.x=inCar.x;P.z=inCar.z;cb.textContent="🚪 Exit";cb.style.display="block";
  }else{
   if(im>.08){
-   const fx=P.x+Math.cos(P.h)*5-Cam.position.x,fz=P.z+Math.sin(P.h)*5-Cam.position.z;
-   const fl=Math.hypot(fx,fz)||1,fwdX=fx/fl,fwdZ=fz/fl,rightX=-fwdZ,rightZ=fwdX;
-   const mvX=fwdX*iy+rightX*ix,mvZ=fwdZ*iy+rightZ*ix;
-   const mLen=Math.hypot(mvX,mvZ)||1,nx=mvX/mLen,nz=mvZ/mLen;
-   const sp=14.5;P.x+=nx*sp*dt;P.z+=nz*sp*dt;
-   const moveAngle=Math.atan2(nz,nx);
+   const sp=15.5;
+   P.x+=ix*sp*dt;P.z+=iy*sp*dt;
+   const moveAngle=Math.atan2(iy,ix);
+   P.h=moveAngle;
    P.w+=dt*13;animP(P.g,P.w,act&&act.t>0);
    P.g.rotation.y=-moveAngle+1.5708;
    if(coll(P,1.1))bump();
@@ -337,16 +336,15 @@ const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.w||
   const anchor=Z[i%Z.length];
   const tx=anchor.done?g.x:anchor.x+Math.cos(t*.45+i)*22,tz=anchor.done?g.z:anchor.z+Math.sin(t*.45+i)*22;
   const dA=Math.hypot(tx-g.x,tz-g.z),dP=Math.hypot(P.x-g.x,P.z-g.z);
-  const chasing=!busy&&dP<28;
-  const gx=chasing?P.x:tx,gz=chasing?P.z:tz,dd=Math.hypot(gx-g.x,gz-g.z)||1;
-  const spd=chasing?9.2:(dA>3?6.5:0);
-  if(spd>0){g.x+=((gx-g.x)/dd)*spd*dt;g.z+=((gz-g.z)/dd)*spd*dt;g.g.rotation.y=-Math.atan2(gz-g.z,gx-g.x)+1.5708;animP(g.g,t*11,chasing)}
+  const gx=tx,gz=tz,dd=Math.hypot(gx-g.x,gz-g.z)||1;
+  const spd=dA>3?5.5:0;
+  if(spd>0){g.x+=((gx-g.x)/dd)*spd*dt;g.z+=((gz-g.z)/dd)*spd*dt;g.g.rotation.y=-Math.atan2(gz-g.z,gx-g.x)+1.5708;animP(g.g,t*9,0)}
   else animP(g.g,0,0);
   g.g.position.set(g.x,0,g.z);
   if(dP<closestW)closestW=dP;
-  if(!busy&&dP<3.4){g.x+=((g.x-P.x)/dd)*18;g.z+=((g.z-P.z)/dd)*18;scream();game.classList.add("shake");setTimeout(()=>game.classList.remove("shake"),500);pop("👁️");say(WH[Math.floor(Math.random()*WH.length)],2400)}
+  if(!busy&&dP<2.6){g.x+=((g.x-P.x)/dd)*3.5;g.z+=((g.z-P.z)/dd)*3.5;scream();pop("👁️");say(WH[Math.floor(Math.random()*WH.length)],2200)}
  });
- warn.style.opacity=busy?0:Math.max(0,Math.min(.85,(16-closestW)/16));
+ warn.style.opacity=busy?0:Math.max(0,Math.min(.45,(11-closestW)/11));
  let nxt=null,best=1e9;
  Z.forEach(z=>{z.c.rotation.y+=dt*1.4;z.e.position.y=12+Math.sin(t*3+z.i)*1.2;z.e.lookAt(Cam.position);z.l.lookAt(Cam.position);
   if(!z.done){const d=Math.hypot(z.x-P.x,z.z-P.z);if(d<best){best=d;nxt=z}if(!busy&&d<7.5)open(z)}});
