@@ -127,8 +127,7 @@ const KEEP=["Six places are calling you. Don’t stop moving…","I’ve been wa
 const COLORS=["#8b5cff","#00c2a8","#ff4d8d","#ffb020"],NC=[0xe5534b,0x3fb950,0x58a6ff,0xd29922,0xbc8cff,0xf778ba,0x79c0ff,0xffa657];
 var wh=8,WT=[],HL=null,SUN=null,PN="";const WH=["…turn around.","Did you hear that? Behind you.","You are not alone here.","They are getting closer.","Don’t stop moving.","Somebody just said your name.","Why did the lights flicker?","It’s right behind you."];const BP=[[-69,-69],[69,-69],[-69,23],[69,69],[-23,69],[23,-69]],ROADS=[-115,-69,-23,23,69,115];
 const $=id=>document.getElementById(id),game=$("game"),ov=$("ov"),hp=$("hp"),hk=$("hk"),hud=$("hud"),joy=$("joy"),kn=$("kn"),cb=$("cb"),arr=$("arr"),bubEl=$("bub"),mpb=$("mpb"),mini=$("mini"),warn=$("warn");
-let state="intro",color=COLORS[0],P,NP,Z,CARS,B,score,busy,fol,done,inCar,t=0,last=0,R,S,Cam,J={x:0,y:0},keys={},act=null;
-// ---------- 3D helpers ----------
+let state="intro",color=COLORS[0],P={},NP,Z,CARS,B,score,busy,fol,done,inCar,t=0,last=0,R,S,Cam,J={x:0,y:0},keys={},act=null;// ---------- 3D helpers ----------
 const mat=c=>new THREE.MeshLambertMaterial({color:c});
 const SKIN=[0xffd9b3,0xe0ac80,0xc68642,0x8d5524],HAIR=[0x1a1410,0x3b2a1d,0x6b4a2b,0xb08a4a];
 function mkPerson(col,s){const g=new THREE.Group(),q={},dk=col===0x050505,sk=dk?0x0a0a0a:SKIN[Math.floor(Math.random()*4)],hr=dk?0x000000:HAIR[Math.floor(Math.random()*4)];
