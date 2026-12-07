@@ -291,129 +291,34 @@ function drawMini(){const x=mini.getContext("2d"),w=92;x.clearRect(0,0,w,w);x.fi
  x.fillStyle="#fff";x.beginPath();x.arc(s(P.x),s(P.z),3.3,0,7);x.fill()}
 
 function step(now){requestAnimationFrame(step);const dt=Math.min(.05,(now-(last||now))/1000);last=now;t+=dt;if(!R||state!=="play")return;
- const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
- let ix=Math.abs(J.x)>.08?J.x:kx,iy=Math.abs(J.y)>.08?J.y:ky;
+ const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
+ let ix=Math.abs(J.x)>.08?J.x:kx,iy=Math.abs(J.y)>.08?-J.y:ky;
  const im=Math.hypot(ix,iy);if(im>1){ix/=im;iy/=im}
  if(busy){ix=iy=0}
  if(inCar){
   if(Math.abs(ix)>.1)inCar.h-=ix*2.4*dt;
-  inCar.sp+=(-iy*28-inCar.sp)*Math.min(1,dt*5);
+  inCar.sp+=(iy*28-inCar.sp)*Math.min(1,dt*5);
   inCar.x+=Math.cos(inCar.h)*inCar.sp*dt;inCar.z+=Math.sin(inCar.h)*inCar.sp*dt;
   if(coll(inCar,2.6)){bump();inCar.sp*=-.3}
-  P.x=inCar.x;P.z=inCar.z;cb.textContent="🚪 Exit";cb.style.display="block";
+  P.x=inCar.x;P.z=inCar.z;P.h=inCar.h;cb.textContent="🚪 Exit";cb.style.display="block";
  }else{
   if(im>.08){
-   const sp=15.5;
-   P.x+=ix*sp*dt;P.z+=iy*sp*dt;
-   const moveAngle=Math.atan2(iy,ix);
-   P.h=moveAngle;
+   const turnSpeed=4.2,moveSpeed=15.5;
+   if(Math.abs(ix)>.08)P.h+=ix*turnSpeed*dt;
+   const fwdX=Math.cos(P.h),fwdZ=Math.sin(P.h),rightX=-fwdZ,rightZ=fwdX;
+   const mvX=fwdX*iy+rightX*(Math.abs(iy)>.08?0:ix*0.45);
+   const mvZ=fwdZ*iy+rightZ*(Math.abs(iy)>.08?0:ix*0.45);
+   const mLen=Math.hypot(mvX,mvZ);
+   if(mLen>.01){
+    P.x+=(mvX/mLen)*moveSpeed*dt;
+    P.z+=(mvZ/mLen)*moveSpeed*dt;
+   }
    P.w+=dt*13;animP(P.g,P.w,act&&act.t>0);
-   P.g.rotation.y=-moveAngle+1.5708;
+   P.g.rotation.y=-P.h+1.5708;
    if(coll(P,1.1))bump();
-  }else animP(P.g,0,act&&act.t>0);
+  }else{
+   animP(P.g,0,act&&act.t>0);
+   P.g.rotation.y=-P.h+1.5708;
+  }
   P.g.position.set(P.x,0,P.z);
-  const nc=nearCar();cb.textContent="🚗 Drive";cb.style.display=nc?"block":"none";
- }
- if(act&&act.t>0){act.t-=dt;if(act.p==="jump")P.g.position.y=Math.sin(act.t*8)*1.4;if(act.p==="dance")P.g.rotation.y+=dt*9}else P.g.position.y=0;
- CARS.forEach(c=>{if(c!==inCar){c.x+=Math.cos(c.h)*c.sp*dt;c.z+=Math.sin(c.h)*c.sp*dt;c.sp*=.94}c.g.position.set(c.x,0,c.z);c.g.rotation.y=-c.h});
- NP.forEach(n=>{
-  if(n.m==="follow"){const dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz);if(d>4.2){n.x+=dx/d*12*dt;n.z+=dz/d*12*dt;n.h=Math.atan2(dz,dx);n.w+=dt*12}animP(n.g,n.w,0)}
-  else if(n.m==="cheer"){n.tg-=dt;animP(n.g,t*14,1);if(n.tg<=0)n.m="wander"}
-  else{const p=n[n.ax],dir=Math.sign(n.tg-p)||1;n[n.ax]+=dir*6.5*dt;n.h=n.ax==="x"?(dir>0?0:3.1416):(dir>0?1.5708:-1.5708);n.w+=dt*8;animP(n.g,n.w,0);if(Math.abs(n.tg-p)<2)n.tg=-120+Math.random()*240}
-  n.g.position.set(n.x,0,n.z);n.g.rotation.y=-n.h+1.5708;
-  if(inCar&&Math.abs(inCar.sp)>6&&Math.hypot(n.x-inCar.x,n.z-inCar.z)<3.4){n.m="cheer";n.tg=2.2;inCar.sp*=.75;chime();pop("😱");say("Whoa, watch it!",1500)}
- });
- // eerie night cycle: shifts between deep midnight and pale moonlit mist
- const cyc=(Math.sin(t*.12)+1)*.5; // 0..1 slow cycle
- const bgHex=new THREE.Color(0x070a12).lerp(new THREE.Color(0x162033),cyc*.55);
- S.background.copy(bgHex);S.fog.color.copy(bgHex);
- if(HL)HL.intensity=.48+cyc*.35;
- if(SUN){SUN.intensity=.55+cyc*.55;SUN.position.set(Math.cos(t*.12)*75,55+cyc*35,Math.sin(t*.12)*75)}
- if(P.keeper){P.keeper.position.set(Math.cos(t*.7)*3.2,6.8+Math.sin(t*2.4)*.5,Math.sin(t*.7)*3.2);P.keeper.lookAt(Cam.position)}
- // red-eyed Watchers stalk near missions & roam the city
- let closestW=999;
- WT.forEach((g,i)=>{
-  const anchor=Z[i%Z.length];
-  const tx=anchor.done?g.x:anchor.x+Math.cos(t*.45+i)*22,tz=anchor.done?g.z:anchor.z+Math.sin(t*.45+i)*22;
-  const dA=Math.hypot(tx-g.x,tz-g.z),dP=Math.hypot(P.x-g.x,P.z-g.z);
-  const gx=tx,gz=tz,dd=Math.hypot(gx-g.x,gz-g.z)||1;
-  const spd=dA>3?5.5:0;
-  if(spd>0){g.x+=((gx-g.x)/dd)*spd*dt;g.z+=((gz-g.z)/dd)*spd*dt;g.g.rotation.y=-Math.atan2(gz-g.z,gx-g.x)+1.5708;animP(g.g,t*9,0)}
-  else animP(g.g,0,0);
-  g.g.position.set(g.x,0,g.z);
-  if(dP<closestW)closestW=dP;
-  if(!busy&&dP<2.6){g.x+=((g.x-P.x)/dd)*3.5;g.z+=((g.z-P.z)/dd)*3.5;scream();pop("👁️");say(WH[Math.floor(Math.random()*WH.length)],2200)}
- });
- warn.style.opacity=busy?0:Math.max(0,Math.min(.45,(11-closestW)/11));
- let nxt=null,best=1e9;
- Z.forEach(z=>{z.c.rotation.y+=dt*1.4;z.e.position.y=12+Math.sin(t*3+z.i)*1.2;z.e.lookAt(Cam.position);z.l.lookAt(Cam.position);
-  if(!z.done){const d=Math.hypot(z.x-P.x,z.z-P.z);if(d<best){best=d;nxt=z}if(!busy&&d<7.5)open(z)}});
- if(nxt&&P.ar){P.ar.visible=!busy;P.ar.position.set(P.x,4.6+Math.sin(t*5)*.25,P.z);P.ar.rotation.y=-Math.atan2(nxt.z-P.z,nxt.x-P.x);
-  const deg=Math.round((Math.atan2(nxt.z-P.z,nxt.x-P.x)-P.h)*180/Math.PI);
-  arr.innerHTML=`<span>➤</span><div>NEXT MISSION: <b>${ZN[nxt.i]}</b><br><em>${Math.round(best)}m</em> · ${((deg%360)+540)%360-180>15?"TURN RIGHT":((deg%360)+540)%360-180<-15?"TURN LEFT":"STRAIGHT AHEAD"}</div>`}else if(P.ar)P.ar.visible=false;
- const cx=P.x-Math.cos(P.h)*15,cz=P.z-Math.sin(P.h)*15;
- Cam.position.lerp(new THREE.Vector3(cx,10.5,cz),Math.min(1,dt*6));Cam.lookAt(P.x+Math.cos(P.h)*5,2.2,P.z+Math.sin(P.h)*5);
- drawMini();R.render(S,Cam);
-}
-
-// ---------- admin view (#admin) ----------
-const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let rows=[],ADMIN_KEY="";
-function parseRows(raw){const list=Array.isArray(raw)?raw:(raw&&Array.isArray(raw.rows)?raw.rows:[]);
- return list.map(r=>{let sc=r.scores;if(typeof sc==="string"){try{sc=JSON.parse(sc)}catch(e){sc={}}}sc=sc||{};
-  const solved=Number(r.solved)||0,fam=r.family||"",ph=String(r.phone||"").trim();
-  return{id:String(r.id||""),name:String(r.name||"Anonymous"),solved,family:fam,phone:ph,complete:r.complete===true||solved>=6,started:r.started||"",updated:r.updated||r.started||"",scores:sc}})}
-function loadLocal(){try{return parseRows(JSON.parse(localStorage.getItem(LS)||"[]"))}catch(e){return[]}}
-function mergeRows(a,b){const m=new Map();[...a,...b].forEach(r=>{const k=r.id||(r.name+"|"+r.started),p=m.get(k);
-  if(!p||new Date(r.updated||0)>=new Date(p.updated||0))m.set(k,p?{...p,...r,phone:r.phone||p.phone}:r)});
- return[...m.values()].sort((x,y)=>new Date(y.updated||0)-new Date(x.updated||0))}
-function fetchSheet(){const local=loadLocal();rows=local;renderAdm();
- if(!ENDPOINT){$("msg").textContent="Showing local device data (no Sheet URL set).";return}
- $("msg").textContent="Syncing with Google Sheet…";
- const sep=ENDPOINT.includes("?")?"&":"?";
- fetch(ENDPOINT+sep+"action=list&key="+encodeURIComponent(ADMIN_KEY)).then(r=>r.json()).then(d=>{
-  if(d&&d.ok===false){$("msg").textContent="Wrong admin key.";return}
-  rows=mergeRows(parseRows(d),local);$("msg").textContent="Synced "+rows.length+" players from Sheet + device.";renderAdm();
- }).catch(()=>{$("msg").textContent="Sheet unreachable — showing "+local.length+" local players."})}
-function renderAdm(){
- const q=($("q")&&$("q").value||"").toLowerCase().trim(),ff=$("ff")&&$("ff").value||"all";
- const doneN=rows.filter(r=>r.complete).length,phN=rows.filter(r=>r.phone).length;
- const list=rows.filter(r=>{
-  if(ff==="done"&&!r.complete)return false;
-  if(ff==="drop"&&r.complete)return false;
-  if(ff==="phone"&&!r.phone)return false;
-  if(ff!=="all"&&ff!=="done"&&ff!=="drop"&&ff!=="phone"&&r.family!==ff)return false;
-  if(!q)return true;return(r.name+" "+r.phone+" "+(T[r.family]?T[r.family].n:"")).toLowerCase().includes(q)});
- $("stats").innerHTML=`<div class="st"><b>${rows.length}</b><span>Opened Game</span></div><div class="st"><b>${doneN}</b><span>Finished 6/6</span></div><div class="st"><b>${rows.length-doneN}</b><span>Dropped Off</span></div><div class="st"><b>${phN}</b><span>Left Phone</span></div>`;
- $("fams").innerHTML=ORDER.split("").map(k=>{const n=rows.filter(r=>r.family===k).length;
-  return`<div class="row2"><span>${T[k].e} ${T[k].n}</span><div class="pb"><i style="width:${rows.length?n/rows.length*100:0}%"></i></div><b>${n}</b></div>`}).join("");
- $("list").innerHTML=list.length?list.map(r=>{
-  const m=T[r.family],st=r.complete?`<span class="chip ok">✓ Finished 6/6</span>`:`<span class="chip inc">⏳ Left at ${r.solved}/6</span>`;
-  const fc=m?`<span class="chip">${m.e} ${m.n}</span>`:`<span class="chip mut">No family yet</span>`;
-  const ph=r.phone?`<div class="ph">📞 <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></div>`:`<div class="ph no">No phone number yet</div>`;
-  const sc=ORDER.split("").map(k=>`${T[k].e}${r.scores[k]||0}`).join(" ");
-  return`<div class="pc"><div class="row"><b>${esc(r.name)}</b><span>${st} ${fc}</span></div>${ph}<div class="tag" style="margin-top:6px">${sc} · ${esc((r.updated||"").replace("T"," ").slice(0,16))}</div></div>`
- }).join(""):`<p>No matching players yet.</p>`;
-}
-function exportCSV(){const hd=["Name","Phone","Solved","Complete","Family","C","A","S","G","M","L","Updated"];
- const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
- const lines=[hd.map(q).join(",")].concat(rows.map(r=>[r.name,r.phone,r.solved,r.complete?"YES":"NO",r.family,r.scores.C||0,r.scores.A||0,r.scores.S||0,r.scores.G||0,r.scores.M||0,r.scores.L||0,r.updated].map(q).join(",")));
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));a.download="find-your-family-players.csv";a.click()}
-function initAdmin(){
- $("gw").style.display="none";$("adm").style.display="block";document.body.style.display="block";
- $("adm").innerHTML=`<div class="row"><h2>Find Your Family — Organizer</h2><a class="btn" style="width:auto;margin:0;padding:8px 14px" href="./">← Game</a></div>
-  <div class="stats" id="stats"></div>
-  <div class="pc"><b>Family Breakdown</b><div id="fams" style="margin-top:6px"></div></div>
-  <div class="ctl"><input id="q" placeholder="Search name or phone…"><select id="ff"><option value="all">All players</option><option value="phone">Has phone number</option><option value="done">Finished 6/6</option><option value="drop">Dropped off early</option>${ORDER.split("").map(k=>`<option value="${k}">${T[k].e} ${T[k].n}</option>`).join("")}</select></div>
-  <div class="ctl2"><button id="ref">🔄 Refresh</button><button id="exp">⬇ Export CSV</button></div>
-  <div id="msg"></div><div id="list"></div>`;
- $("q").oninput=$("ff").onchange=renderAdm;$("ref").onclick=fetchSheet;$("exp").onclick=exportCSV;
- ADMIN_KEY=sessionStorage.getItem("fyf_ak")||"";
- if(!ADMIN_KEY&&ENDPOINT){ADMIN_KEY=prompt("Organizer passcode (leave blank if none):")||"";sessionStorage.setItem("fyf_ak",ADMIN_KEY)}
- fetchSheet();
-}
-if(location.hash==="#admin")initAdmin();
-else{build();intro();requestAnimationFrame(step)}
-addEventListener("hashchange",()=>location.reload());
-</script>
-</body></html>
+  const nc=
